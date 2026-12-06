@@ -375,18 +375,83 @@ function setupLocations(){
 }
 setupLocations();
 
-document.getElementById("donorSearchForm").addEventListener("submit",async e=>{
-e.preventDefault();const msg=document.getElementById("searchMessage"),out=document.getElementById("searchResults"),btn=document.getElementById("searchButton");out.innerHTML="";message(msg,"অনুসন্ধান চলছে...");btn.disabled=true;
-try{let q=supabaseClient.from("public_donor_search").select("full_name,blood_group,district,upazila,phone").limit(50);
-const blood=document.getElementById("searchBlood").value,district=document.getElementById("searchDistrict").value,upazila=document.getElementById("searchUpazila").value,division=document.getElementById("searchDivision").value;
-if(blood)q=q.eq("blood_group",blood);if(district)q=q.eq("district",district);if(upazila)q=q.eq("upazila",upazila);
-if(division&&!district){const div=BD_LOCATIONS.find(x=>pickName(x)===division);const districtNames=(div?.districts||[]).map(pickName);if(districtNames.length)q=q.in("district",districtNames);}
-const {data,error}=await q.order("full_name",{ascending:true});if(error)throw error;
-if(!data||!data.length){message(msg,"এই শর্তে কোনো অনুমোদিত ও সম্মতিপ্রাপ্ত রক্তদাতা পাওয়া যায়নি।");return;}
-message(msg,"মোট "+new Intl.NumberFormat("bn-BD").format(data.length)+" জন ডোনার পাওয়া গেছে। যোগাযোগের আগে বর্তমান সম্মতি ও সক্ষমতা নিশ্চিত করুন।");
-out.innerHTML=data.map(d=>{const tel=String(d.phone||"").replace(/[^\d+]/g,"");return `<article class="result-card"><div class="result-top"><span class="blood-pill">${escapeHtml(d.blood_group)}</span></div><h3>${escapeHtml(d.full_name)}</h3><p>জেলা: ${escapeHtml(d.district)}</p><p>উপজেলা: ${escapeHtml(d.upazila)}</p><a href="tel:${escapeHtml(tel)}">ফোন করুন: ${escapeHtml(d.phone)}</a></article>`;}).join("");
-}catch(err){console.error("Search:",err);message(msg,"এই মুহূর্তে অনুসন্ধান সম্পন্ন করা যাচ্ছে না। পরে আবার চেষ্টা করুন।",true);}finally{btn.disabled=false;}
+
+document.getElementById("donorSearchForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const msg = document.getElementById("searchMessage");
+    const out = document.getElementById("searchResults");
+    const btn = document.getElementById("searchButton");
+
+    out.innerHTML = "";
+    message(msg, "অনুসন্ধান চলছে...");
+    btn.disabled = true;
+
+    try {
+        let q = supabaseClient
+            .from("public_donor_search")
+            .select("full_name,blood_group,district,upazila")
+            .limit(50);
+
+        const blood = document.getElementById("searchBlood").value;
+        const district = document.getElementById("searchDistrict").value;
+        const upazila = document.getElementById("searchUpazila").value;
+        const division = document.getElementById("searchDivision").value;
+
+        if (blood) q = q.eq("blood_group", blood);
+        if (district) q = q.eq("district", district);
+        if (upazila) q = q.eq("upazila", upazila);
+
+        if (division && !district) {
+            const div = BD_LOCATIONS.find(x => pickName(x) === division);
+            const districtNames = (div?.districts || []).map(pickName);
+
+            if (districtNames.length) {
+                q = q.in("district", districtNames);
+            }
+        }
+
+        const { data, error } = await q.order("full_name", {
+            ascending: true
+        });
+
+        if (error) throw error;
+
+        if (!data || !data.length) {
+            message(msg, "এই শর্তে কোনো অনুমোদিত ও সম্মতিপ্রাপ্ত রক্তদাতা পাওয়া যায়নি।");
+            return;
+        }
+
+        message(
+            msg,
+            "মোট " + new Intl.NumberFormat("bn-BD").format(data.length) +
+            " জন ডোনার পাওয়া গেছে। যোগাযোগের জন্য ফাউন্ডেশনের Admin-এর সঙ্গে যোগাযোগ করুন।"
+        );
+
+        out.innerHTML = data.map(d => `
+            <article class="result-card">
+                <div class="result-top">
+                    <span class="blood-pill">${escapeHtml(d.blood_group)}</span>
+                </div>
+                <h3>${escapeHtml(d.full_name)}</h3>
+                <p>জেলা: ${escapeHtml(d.district)}</p>
+                <p>উপজেলা: ${escapeHtml(d.upazila)}</p>
+                <p>যোগাযোগ: অনির্বাণ BLOOD Network Admin-এর মাধ্যমে</p>
+            </article>
+        `).join("");
+
+    } catch (err) {
+        console.error("Search:", err);
+        message(
+            msg,
+            "এই মুহূর্তে অনুসন্ধান সম্পন্ন করা যাচ্ছে না। পরে আবার চেষ্টা করুন।",
+            true
+        );
+    } finally {
+        btn.disabled = false;
+    }
 });
+
 document.getElementById("donorRegistrationForm").addEventListener("submit",async e=>{
 e.preventDefault();const form=e.currentTarget,msg=document.getElementById("registrationMessage"),btn=document.getElementById("registrationButton");
 const phone=document.getElementById("phone").value.trim().replace(/[\s-]/g,"");
